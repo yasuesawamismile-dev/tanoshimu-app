@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>60代でも人生を楽しむアプリ</title>
+<style>
+  :root {
+    --work: #2D7D5A; --work-light: #E8F5EF; --work-dark: #1a5c40;
+    --private: #C0692A; --private-light: #FDF0E8; --private-dark: #8B4A1A;
+    --bg: #FAF8F5; --surface: #FFFFFF; --border: rgba(0,0,0,0.09);
+    --text: #2C2C2C; --text-sub: #7A7A7A; --text-hint: #BABABA;
+    --radius: 14px; --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; max-width: 390px; margin: 0 auto; padding-bottom: 80px;
+  }
+  .header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 14px 18px 12px; }
+  .header-title { font-size: 14px; font-weight: 700; }
+  .header-date { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+  .tab-switcher { display: flex; margin: 12px 16px 0; background: var(--surface); border-radius: 10px; border: 0.5px solid var(--border); overflow: hidden; }
+  .sw-btn { flex: 1; padding: 10px 0; font-size: 13px; font-weight: 700; border: none; background: none; cursor: pointer; font-family: inherit; color: var(--text-hint); }
+  .sw-btn.ow { background: var(--work); color: #fff; }
+  .sw-btn.op { background: var(--private); color: #fff; }
+  .page { display: none; padding: 12px 16px 0; }
+  .page.active { display: block; }
+  .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: var(--surface); border-top: 0.5px solid var(--border); display: flex; padding-bottom: env(safe-area-inset-bottom,4px); z-index: 100; }
+  .tab-btn { flex: 1; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: none; background: none; font-family: inherit; font-size: 10px; color: var(--text-hint); cursor: pointer; }
+  .tab-btn.ow { color: var(--work); } .tab-btn.op { color: var(--private); }
+  .tab-icon { font-size: 19px; line-height: 1; }
+  .month-nav { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 10px; }
+  .month-nav button { background: var(--surface); border: 0.5px solid var(--border); border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: var(--text-sub); display: flex; align-items: center; justify-content: center; }
+  .month-label { font-size: 15px; font-weight: 700; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+  .cal-dow { text-align: center; font-size: 10px; color: var(--text-hint); padding: 3px 0; }
+  .cal-cell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px; cursor: pointer; position: relative; }
+  .cal-cell.other { color: var(--text-hint); }
+  .cal-cell.tw { background: var(--work); color: #fff; font-weight: 700; }
+  .cal-cell.tp { background: var(--private); color: #fff; font-weight: 700; }
+  .cal-cell.hw:not(.tw) { background: var(--work-light); color: var(--work-dark); font-weight: 700; }
+  .cal-cell.hp:not(.tp) { background: var(--private-light); color: var(--private-dark); font-weight: 700; }
+  .dot-row { position: absolute; bottom: 2px; display: flex; gap: 2px; }
+  .dot { width: 4px; height: 4px; border-radius: 50%; }
+  .dw { background: var(--work); } .dp { background: var(--private); }
+  .tw .dw,.tp .dp { background: rgba(255,255,255,0.75); }
+  .sec-title { font-size: 11px; color: var(--text-sub); font-weight: 700; margin: 14px 0 8px; letter-spacing: 0.06em; }
+  .ev-card { background: var(--surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; border: 0.5px solid var(--border); border-left-width: 3px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .ev-card.wc { border-left-color: var(--work); } .ev-card.pc { border-left-color: var(--private); }
+  .ev-small { font-size: 11px; color: var(--text-sub); margin-bottom: 2px; }
+  .ev-title { font-size: 14px; font-weight: 700; }
+  .ev-time { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+  .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; }
+  .bw { background: var(--work-light); color: var(--work-dark); }
+  .bp { background: var(--private-light); color: var(--private-dark); }
+  .bprem { background: #FEF3C7; color: #92400E; }
+  .form-card { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 14px; margin-bottom: 10px; }
+  .flabel { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-bottom: 5px; letter-spacing: 0.05em; }
+  .finput { width: 100%; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 15px; font-family: inherit; color: var(--text); outline: none; -webkit-appearance: none; appearance: none; }
+  .finput:focus { border-color: var(--work); } .finput.pf:focus { border-color: var(--private); }
+  .fgroup { margin-bottom: 11px; } .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .preview { border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .pw { background: var(--work-light); } .pp { background: var(--private-light); }
+  .plabel { font-size: 11px; } .plw { color: var(--work-dark); } .plp { color: var(--private-dark); }
+  .pval { font-size: 15px; font-weight: 700; } .pvw { color: var(--work-dark); } .pvp { color: var(--private-dark); }
+  .pdetail { font-size: 11px; margin-top: 2px; color: var(--work); }
+  .save-btn { width: 100%; border: none; border-radius: var(--radius-sm); padding: 13px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; color: #fff; }
+  .sb-w { background: var(--work); } .sb-p { background: var(--private); }
+  .save-btn:active { opacity: 0.82; }
+  .voice-box { border-radius: var(--radius); padding: 14px; margin-bottom: 10px; text-align: center; border: 1.5px dashed var(--private); background: var(--private-light); }
+  .mic-btn { width: 60px; height: 60px; border-radius: 50%; background: var(--private); border: none; font-size: 26px; cursor: pointer; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .mic-btn.recording { background: #e53e3e; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+  .voice-hint { font-size: 12px; line-height: 1.6; color: var(--private-dark); }
+  .voice-result { background: var(--surface); border-radius: var(--radius-sm); border: 0.5px solid var(--border); padding: 9px 11px; margin-top: 8px; font-size: 13px; min-height: 38px; text-align: left; line-height: 1.6; display: none; }
+  .info-box { border-radius: var(--radius-sm); padding: 9px 12px; font-size: 12px; line-height: 1.6; margin-bottom: 10px; }
+  .iw { background: var(--work-light); color: var(--work-dark); }
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sum-card { border-radius: var(--radius-sm); padding: 11px 12px; border: 0.5px solid var(--border); background: var(--surface); }
+  .sum-card.sw { background: var(--work-light); border-color: transparent; }
+  .sum-card.sp { background: var(--private-light); border-color: transparent; }
+  .slabel { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; }
+  .sval { font-size: 20px; font-weight: 700; }
+  .sunit { font-size: 12px; font-weight: 400; color: var(--text-sub); margin-left: 1px; }
+  .sum-card.sw .sval { color: var(--work-dark); } .sum-card.sp .sval { color: var(--private-dark); }
+  .mtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .mtab { padding: 6px 12px; border-radius: var(--radius-sm); border: 0.5px solid var(--border); background: var(--surface); font-family: inherit; font-size: 12px; cursor: pointer; color: var(--text-sub); }
+  .mtab.atw { background: var(--work); color: #fff; border-color: var(--work); font-weight: 700; }
+  .mtab.atp { background: var(--private); color: #fff; border-color: var(--private); font-weight: 700; }
+  .wage-row { background: var(--surface); border-radius: var(--radius-sm); border: 0.5px solid var(--border); padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 13px; }
+  .wrl { color: var(--text-sub); } .wrv { font-weight: 700; }
+  .del-btn { background: none; border: none; color: var(--text-hint); font-size: 18px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+  .del-btn:active { color: #e53e3e; }
+  .empty { text-align: center; padding: 24px 0; color: var(--text-hint); font-size: 14px; }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); padding: 9px 18px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200; white-space: nowrap; color: #fff; }
+  .twt { background: var(--work-dark); } .tpt { background: var(--private-dark); }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-title">60代でも人生を楽しむアプリ</div>
+  <div class="header-date" id="hdate"></div>
+</div>
+<div class="tab-switcher">
+  <button class="sw-btn ow" id="sw-w" onclick="setMode('work')">💼 お仕事</button>
+  <button class="sw-btn" id="sw-p" onclick="setMode('private')">🌸 プライベート</button>
+</div>
+<div id="page-cal" class="page active">
+  <div class="month-nav">
+    <button onclick="chM(-1)">‹</button>
+    <span class="month-label" id="mlabel"></span>
+    <button onclick="chM(1)">›</button>
+  </div>
+  <div class="cal-grid" id="cgrid"></div>
+  <div class="sec-title" id="dtitle">今日の予定</div>
+  <div id="devents"></div>
+</div>
+<div id="page-add" class="page"><div id="addcont"></div></div>
+<div id="page-sum" class="page"><div id="sumcont"></div></div>
+<div class="tab-bar">
+  <button class="tab-btn ow" id="tb-cal" onclick="showP('cal',this)"><span class="tab-icon">📅</span>カレンダー</button>
+  <button class="tab-btn" id="tb-add" onclick="showP('add',this)"><span class="tab-icon">✏️</span>追加</button>
+  <button class="tab-btn" id="tb-sum" onclick="showP('sum',this)"><span class="tab-icon">📊</span>集計</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const NW=1310,PW=1610,PR=[{s:'05:00',e:'08:00'},{s:'18:00',e:'20:00'}];
+let mode='work',cY,cM,sel;
+let shifts=JSON.parse(localStorage.getItem('s4')||'[]');
+let evts=JSON.parse(localStorage.getItem('e4')||'[]');
+let recog=null,rec=false;
+function sv(){localStorage.setItem('s4',JSON.stringify(shifts));localStorage.setItem('e4',JSON.stringify(evts));}
+function toM(t){const[h,m]=t.split(':').map(Number);return h*60+m;}
+function calcW(s,e){const sm=toM(s),em=toM(e);if(em<=sm)return null;let pm=0;for(const r of PR)pm+=Math.max(0,Math.min(em,toM(r.e))-Math.max(sm,toM(r.s)));const nm=(em-sm)-pm;return{total:(em-sm)/60,pm,nm,wage:Math.round(nm/60*NW+pm/60*PW)};}
+function fH(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return mm?`${hh}h${mm}m`:`${hh}h`;}
+function fD(d){const dt=new Date(d+'T00:00:00');const dy=['日','月','火','水','木','金','土'];return`${dt.getMonth()+1}/${dt.getDate()}（${dy[dt.getDay()]}）`;}
+function td(){return new Date().toISOString().slice(0,10);}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${mode==='work'?'twt':'tpt'} show`;setTimeout(()=>t.classList.remove('show'),2200);}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('sw-w').className='sw-btn'+(m==='work'?' ow':'');
+  document.getElementById('sw-p').className='sw-btn'+(m==='private'?' op':'');
+  ['tb-cal','tb-add','tb-sum'].forEach(id=>{const el=document.getElementById(id);const on=el.classList.contains('ow')||el.classList.contains('op');el.className='tab-btn'+(on?` o${m==='work'?'w':'p'}`:''  );});
+  renderCal();
+  const ap=document.querySelector('.page.active');
+  if(ap.id==='page-add')renderAdd();
+  if(ap.id==='page-sum')renderSum();
+}
+
+function showP(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('ow','op'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add(mode==='work'?'ow':'op');
+  if(id==='add')renderAdd();if(id==='sum')renderSum();if(id==='cal')renderCal();
+}
+
+function init(){
+  const now=new Date();cY=now.getFullYear();cM=now.getMonth();sel=td();
+  const dy=['日','月','火','水','木','金','土'];
+  document.getElementById('hdate').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${dy[now.getDay()]}）`;
+  renderCal();
+}
+
+function chM(d){cM+=d;if(cM<0){cM=11;cY--;}if(cM>11){cM=0;cY++;}renderCal();}
+
+function renderCal(){
+  document.getElementById('mlabel').textContent=`${cY}年${cM+1}月`;
+  const g=document.getElementById('cgrid'),t=td();
+  const sd=new Set(shifts.map(s=>s.date)),ed=new Set(evts.map(e=>e.date));
+  const first=new Date(cY,cM,1),last=new Date(cY,cM+1,0);
+  let h=['日','月','火','水','木','金','土'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<first.getDay();i++)h+='<div class="cal-cell other"></div>';
+  for(let d=1;d<=last.getDate();d++){
+    const ds=`${cY}-${String(cM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT=ds===t,hw=sd.has(ds),hp=ed.has(ds);
+    let cls='cal-cell';
+    if(isT)cls+=mode==='work'?' tw':' tp';
+    else if(mode==='work'&&hw)cls+=' hw';
+    else if(mode==='private'&&hp)cls+=' hp';
+    const dots=(hw&&!isT?'<span class="dot dw"></span>':'')+(hp&&!isT?'<span class="dot dp"></span>':'');
+    h+=`<div class="${cls}" onclick="selD('${ds}')">${d}${dots?`<span class="dot-row">${dots}</span>`:''}</div>`;
+  }
+  g.innerHTML=h;renderDay();
+}
+
+function selD(d){sel=d;renderCal();document.getElementById('dtitle').textContent=d===td()?'今日の予定':`${fD(d)} の予定`;}
+
+function renderDay(){
+  const el=document.getElementById('devents');
+  const ws=shifts.filter(s=>s.date===sel),ps=evts.filter(e=>e.date===sel);
+  let h='';
+  if(mode==='work'){
+    if(!ws.length)h='<div class="empty">シフトなし</div>';
+    else ws.forEach(s=>{const w=calcW(s.start,s.end);const hp=w&&w.pm>0;h+=`<div class="ev-card wc"><div><div class="ev-small">${fD(s.date)}</div><div class="ev-title">日勤シフト</div><div class="ev-time">${s.start}〜${s.end}</div></div><div style="display:flex;align-items:center;gap:5px"><span class="badge ${hp?'bprem':'bw'}">${w?fH(w.total):'—'}</span><button class="del-btn" onclick="delS('${s.date}','${s.start}')">×</button></div></div>`;});
+  }else{
+    if(!ps.length)h='<div class="empty">予定なし</div>';
+    else ps.forEach((e,i)=>{h+=`<div class="ev-card pc"><div><div class="ev-small">${fD(e.date)}</div><div class="ev-title">${e.title}</div>${e.time?`<div class="ev-time">${e.time}</div>`:''}${e.memo?`<div class="ev-time" style="color:var(--text-hint)">${e.memo}</div>`:''}</div><div style="display:flex;align-items:center;gap:5px"><span class="badge bp">予定</span><button class="del-btn" onclick="delE('${e.date}',${i})">×</button></div></div>`;});
+  }
+  el.innerHTML=h;
+}
+
+function delS(date,start){shifts=shifts.filter(s=>!(s.date===date&&s.start===start));sv();renderCal();toast('削除しました');}
+function delE(date,idx){const ps=evts.filter(e=>e.date===date);const t=ps[idx];if(t)evts=evts.filter(e=>!(e.date===t.date&&e.title===t.title&&e.time===t.time));sv();renderCal();toast('削除しました');}
+
+function renderAdd(){
+  const el=document.getElementById('addcont');
+  if(mode==='work'){
+    el.innerHTML=`<div class="form-card"><div class="fgroup"><div class="flabel">日付</div><input type="date" class="finput" id="wd"></div><div class="frow"><div><div class="flabel">開始時間</div><input type="time" class="finput" id="ws" oninput="upPrev()"></div><div><div class="flabel">終了時間</div><input type="time" class="finput" id="we" oninput="upPrev()"></div></div><div class="preview pw" id="wprev"><div><div class="plabel plw">勤務時間・給与目安</div><div class="pdetail" id="wdet">時間を入力してください</div></div><div class="pval pvw" id="wval">—</div></div><button class="save-btn sb-w" onclick="saveS()">シフトを保存</button></div><div class="info-box iw">割増時間帯：早朝05:00〜08:00 / 夜間18:00〜20:00（¥1,610）</div>`;
+    document.getElementById('wd').value=td();
+  }else{
+    el.innerHTML=`<div class="voice-box" id="vbox"><button class="mic-btn" id="mbtn" onclick="togV()">🎤</button><div class="voice-hint" id="vhint">マイクボタンを押して話しかけてください<br>例：「明日の14時から〇〇さんとランチ」</div><div class="voice-result" id="vres"></div></div><div class="form-card"><div class="fgroup"><div class="flabel">日付</div><input type="date" class="finput pf" id="pd"></div><div class="fgroup"><div class="flabel">予定の内容</div><input type="text" class="finput pf" id="pt" placeholder="例：ランチ、病院、お買い物"></div><div class="fgroup"><div class="flabel">時間（任意）</div><input type="text" class="finput pf" id="pti" placeholder="例：14:00〜15:30"></div><div class="fgroup"><div class="flabel">メモ（任意）</div><input type="text" class="finput pf" id="pm" placeholder="例：〇〇レストラン、持ち物など"></div><button class="save-btn sb-p" onclick="saveE()">予定を保存</button></div>`;
+    document.getElementById('pd').value=td();
+  }
+}
+
+function upPrev(){const s=document.getElementById('ws')?.value,e=document.getElementById('we')?.value;if(!s||!e)return;const w=calcW(s,e);document.getElementById('wval').textContent=w?`¥${w.wage.toLocaleString()}`:'—';if(w){let d=fH(w.total);if(w.pm>0)d+=` / 割増${fH(w.pm/60)}含む`;document.getElementById('wdet').textContent=d;}}
+function saveS(){const date=document.getElementById('wd').value,start=document.getElementById('ws').value,end=document.getElementById('we').value;if(!date||!start||!end){toast('日付と時間を入力してください');return;}if(!calcW(start,end)){toast('時間を確認してください');return;}shifts.push({date,start,end});shifts.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));sv();toast('シフトを保存しました！');sel=date;cY=parseInt(date.slice(0,4));cM=parseInt(date.slice(5,7))-1;renderAdd();}
+function saveE(){const date=document.getElementById('pd').value,title=document.getElementById('pt').value.trim(),time=document.getElementById('pti').value.trim(),memo=document.getElementById('pm').value.trim();if(!date||!title){toast('日付と内容を入力してください');return;}evts.push({date,title,time,memo});evts.sort((a,b)=>a.date.localeCompare(b.date));sv();toast('予定を保存しました！');sel=date;cY=parseInt(date.slice(0,4));cM=parseInt(date.slice(5,7))-1;renderAdd();}
+
+function togV(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){toast('音声入力はSafariでご利用ください');return;}
+  if(rec){recog&&recog.stop();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR();recog.lang='ja-JP';recog.interimResults=true;recog.continuous=false;
+  rec=true;document.getElementById('mbtn').classList.add('recording');
+  document.getElementById('vhint').textContent='聞いています...話しかけてください';
+  const vr=document.getElementById('vres');vr.style.display='block';vr.textContent='';
+  recog.onresult=ev=>{const txt=Array.from(ev.results).map(r=>r[0].transcript).join('');vr.textContent=txt;if(ev.results[ev.results.length-1].isFinal)parseV(txt);};
+  recog.onend=()=>{rec=false;document.getElementById('mbtn').classList.remove('recording');document.getElementById('vhint').textContent='マイクボタンを押して話しかけてください\n例：「明日の14時から〇〇さんとランチ」';};
+  recog.onerror=()=>{rec=false;document.getElementById('mbtn').classList.remove('recording');toast('もう一度お試しください');};
+  recog.start();
+}
+
+function parseV(text){
+  const now=new Date();let date=td(),time='',title=text;
+  if(/明日/.test(text)){const d=new Date(now);d.setDate(d.getDate()+1);date=d.toISOString().slice(0,10);}
+  else if(/明後日/.test(text)){const d=new Date(now);d.setDate(d.getDate()+2);date=d.toISOString().slice(0,10);}
+  const mm=text.match(/(\d+)月(\d+)日/);
+  if(mm)date=`${now.getFullYear()}-${String(mm[1]).padStart(2,'0')}-${String(mm[2]).padStart(2,'0')}`;
+  const rm=text.match(/(\d+)時.*?から.*?(\d+)時/);
+  if(rm)time=`${String(rm[1]).padStart(2,'0')}:00〜${String(rm[2]).padStart(2,'0')}:00`;
+  else{const tm=text.match(/(\d+)時((\d+)分)?/);if(tm)time=`${String(tm[1]).padStart(2,'0')}:${tm[3]?String(tm[3]).padStart(2,'0'):'00'}`;}
+  title=text.replace(/明日|明後日|今日|\d+月\d+日|\d+時\d*分?|から|まで/g,' ').replace(/\s+/g,' ').trim()||text;
+  if(document.getElementById('pd'))document.getElementById('pd').value=date;
+  if(document.getElementById('pt'))document.getElementById('pt').value=title;
+  if(document.getElementById('pti')&&time)document.getElementById('pti').value=time;
+  toast('音声を入力しました！確認して保存してください');
+}
+
+let sumM=null;
+function getMths(){const ms=new Set([...shifts.map(s=>s.date.slice(0,7)),...evts.map(e=>e.date.slice(0,7))]);const now=new Date();ms.add(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`);return Array.from(ms).sort().slice(-4);}
+
+function renderSum(){
+  const mths=getMths();if(!sumM||!mths.includes(sumM))sumM=mths[mths.length-1];
+  const ac=mode==='work'?'atw':'atp';
+  const el=document.getElementById('sumcont');
+  const tabs=mths.map(m=>{const[y,mo]=m.split('-');return`<button class="mtab ${m===sumM?ac:''}" onclick="setSum('${m}')">${parseInt(mo)}月</button>`;}).join('');
+  el.innerHTML=`<div class="mtabs">${tabs}</div><div id="sbody"></div>`;
+  const body=document.getElementById('sbody');
+  if(mode==='work'){
+    const ms=shifts.filter(s=>s.date.startsWith(sumM));
+    if(!ms.length){body.innerHTML='<div class="empty">この月のシフトはありません</div>';return;}
+    let tM=0,pm=0,wage=0;
+    ms.forEach(s=>{const w=calcW(s.start,s.end);if(w){tM+=w.total*60;pm+=w.pm;wage+=w.wage;}});
+    const nm=tM-pm;
+    body.innerHTML=`<div class="sum-grid"><div class="sum-card"><div class="slabel">勤務日数</div><div class="sval">${ms.length}<span class="sunit">日</span></div></div><div class="sum-card"><div class="slabel">合計時間</div><div class="sval">${(tM/60).toFixed(1)}<span class="sunit">h</span></div></div><div class="sum-card sw" style="grid-column:1/-1"><div class="slabel">今月の給与（目安）</div><div class="sval" style="font-size:23px">¥${wage.toLocaleString()}</div></div></div><div class="wage-row"><span class="wrl">通常時間（¥1,310）</span><span class="wrv">${fH(nm/60)} → ¥${Math.round(nm/60*NW).toLocaleString()}</span></div><div class="wage-row"><span class="wrl">割増時間（¥1,610）</span><span class="wrv">${fH(pm/60)} → ¥${Math.round(pm/60*PW).toLocaleString()}</span></div><div class="sec-title">シフト一覧</div>${ms.map(s=>{const w=calcW(s.start,s.end);const hp=w&&w.pm>0;return`<div class="ev-card wc"><div><div class="ev-small">${fD(s.date)}</div><div class="ev-time">${s.start}〜${s.end}</div></div><div style="display:flex;align-items:center;gap:5px"><span class="badge ${hp?'bprem':'bw'}">${w?'¥'+w.wage.toLocaleString():'—'}</span><button class="del-btn" onclick="delSS('${s.date}','${s.start}')">×</button></div></div>`;}).join('')}`;
+  }else{
+    const ps=evts.filter(e=>e.date.startsWith(sumM));
+    if(!ps.length){body.innerHTML='<div class="empty">この月のプライベート予定はありません</div>';return;}
+    body.innerHTML=`<div class="sum-card sp" style="margin-bottom:12px"><div class="slabel">今月の予定数</div><div class="sval">${ps.length}<span class="sunit">件</span></div></div><div class="sec-title">予定一覧</div>${ps.map((e,i)=>`<div class="ev-card pc"><div><div class="ev-small">${fD(e.date)}</div><div class="ev-title">${e.title}</div>${e.time?`<div class="ev-time">${e.time}</div>`:''}${e.memo?`<div class="ev-time" style="color:var(--text-hint)">${e.memo}</div>`:''}</div><div style="display:flex;align-items:center;gap:5px"><span class="badge bp">予定</span><button class="del-btn" onclick="delES('${e.date}',${i})">×</button></div></div>`).join('')}`;
+  }
+}
+
+function setSum(m){sumM=m;renderSum();}
+function delSS(date,start){shifts=shifts.filter(s=>!(s.date===date&&s.start===start));sv();renderSum();toast('削除しました');}
+function delES(date,idx){const ps=evts.filter(e=>e.date.startsWith(sumM)&&e.date===date);const t=ps[idx];if(t)evts=evts.filter(e=>!(e.date===t.date&&e.title===t.title&&e.time===t.time));sv();renderSum();toast('削除しました');}
+
+init();renderAdd();
+</script>
+</body>
+</html>
